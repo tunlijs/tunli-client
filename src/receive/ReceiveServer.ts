@@ -25,6 +25,8 @@ type Upload = {
   active: boolean
   updatedAt: number
   savedName?: string
+  /** Stops the chunk that is being written and resolves once it is gone. */
+  supersede?: (() => Promise<void>) | undefined
 }
 
 const CHUNK_SIZE = 4 * 1024 * 1024
@@ -94,7 +96,7 @@ export const startReceiveServer = async (directory: string, options: ReceiveOpti
         'cache-control': 'no-store',
         'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'",
       })
-      res.end(renderReceivePage(`${path}/`, options.once, options.maxBytes))
+      res.end(renderReceivePage(options.once, options.maxBytes))
       return
     }
     if (!url.pathname.startsWith(`${path}/uploads`)) {send(res, 404, {message: 'Not found'}); return}
@@ -142,6 +144,10 @@ export const startReceiveServer = async (directory: string, options: ReceiveOpti
 
     if (!match[2] && req.method === 'GET') {send(res, 200, snapshot(upload)); return}
     if (!match[2] && req.method === 'DELETE') {
+      // a chunk of a sender that gave up may still hang here
+      if (upload.active) {
+        await upload.supersede?.()
+      }
       if (upload.active) {send(res, 409, {message: 'Chunk is still uploading'}); return}
       if (upload.savedName) {send(res, 409, {message: 'Upload already completed'}); return}
       upload.active = true
@@ -151,6 +157,10 @@ export const startReceiveServer = async (directory: string, options: ReceiveOpti
     }
     if (!match[2] && req.method === 'PUT') {
       if (upload.savedName) {send(res, 409, snapshot(upload)); return}
+      // a sender only retries after giving up on its earlier attempt, which may still hang here
+      if (upload.active) {
+        await upload.supersede?.()
+      }
       if (upload.active) {send(res, 409, {message: 'Chunk is still uploading'}); return}
       const offset = Number(req.headers['x-upload-offset'])
       const digest = req.headers['x-chunk-sha256']
@@ -170,6 +180,12 @@ export const startReceiveServer = async (directory: string, options: ReceiveOpti
         return
       }
       upload.active = true
+      let release = () => {}
+      const released = new Promise<void>(done => {release = done})
+      upload.supersede = () => {
+        req.destroy()
+        return released
+      }
       let bytes = 0
       const hash = createHash('sha256')
       const check = new Transform({
@@ -191,7 +207,9 @@ export const startReceiveServer = async (directory: string, options: ReceiveOpti
         send(res, 400, {message: error instanceof Error ? error.message : 'Chunk failed', offset: upload.offset})
       } finally {
         upload.active = false
+        upload.supersede = undefined
         upload.updatedAt = Date.now()
+        release()
       }
       return
     }

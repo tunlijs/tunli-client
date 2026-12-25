@@ -101,3 +101,33 @@ test('once permits a cancelled session to be replaced and closes after completio
     await rm(dir, {recursive: true, force: true})
   }
 })
+
+test('a retried chunk replaces the attempt that is still hanging', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'tunli-receive-stale-'))
+  const receiver = await startReceiveServer(dir, {once: false, maxBytes: 1024, onUpload() {}, onOnceComplete() {}})
+  const base = `http://127.0.0.1:${receiver.port}${receiver.path}/`
+  try {
+    const {data} = await create(base, 'a.txt', 4)
+    // sends half a chunk and then nothing
+    const stale = fetch(`${base}uploads/${data.id}`, {
+      method: 'PUT', duplex: 'half', headers: {'x-upload-offset': '0', 'x-chunk-sha256': sha256('abcd')},
+      body: new ReadableStream({start(controller) {controller.enqueue(new TextEncoder().encode('ab'))}}),
+    }).catch(() => null)
+    await new Promise(done => setTimeout(done, 200))
+    assert.equal((await put(base, data.id, 0, 'abcd')).status, 200)
+    await stale
+
+    // cancelling works while a chunk hangs
+    const other = (await create(base, 'b.txt', 4)).data
+    const hanging = fetch(`${base}uploads/${other.id}`, {
+      method: 'PUT', duplex: 'half', headers: {'x-upload-offset': '0', 'x-chunk-sha256': sha256('abcd')},
+      body: new ReadableStream({start(controller) {controller.enqueue(new TextEncoder().encode('ab'))}}),
+    }).catch(() => null)
+    await new Promise(done => setTimeout(done, 200))
+    assert.equal((await fetch(`${base}uploads/${other.id}`, {method: 'DELETE'})).status, 204)
+    await hanging
+  } finally {
+    await receiver.close()
+    await rm(dir, {recursive: true, force: true})
+  }
+})

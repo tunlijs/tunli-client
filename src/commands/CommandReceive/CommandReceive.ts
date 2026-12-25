@@ -1,10 +1,7 @@
 import {resolve} from 'node:path'
 import {Argument, Command, Option, type ParseResult} from '#commander/index'
 import type {Context} from '#types/types'
-import {resolveConfig} from '#commands/CommandConfig/utils/resolveConfig'
-import {validateProfileConfig} from '#config/validations/validateProfileConfig'
-import {AppEventEmitter} from '#cli-app/AppEventEmitter'
-import {createProxy} from '#proxy/Proxy'
+import {openForegroundTunnel, publicURL} from '#proxy/openForegroundTunnel'
 import {startReceiveServer} from '#receive/ReceiveServer'
 
 export const createCommandReceive = (ctx: Context, _program: Command) => {
@@ -38,26 +35,13 @@ export const createCommandReceive = (ctx: Context, _program: Command) => {
         onUpload: (name, bytes) => ctx.stdOut(`✓ Received ${name} (${bytes} bytes)`),
         onOnceComplete: () => setTimeout(() => {void stop?.().then(() => process.exit(0))}, 2000),
       })
-      let proxy: Awaited<ReturnType<typeof createProxy>> | undefined
+      let tunnel: Awaited<ReturnType<typeof openForegroundTunnel>> | undefined
       stop = async () => {
-        proxy?.disconnect()
+        tunnel?.disconnect()
         await receiver.close()
       }
-      const config = resolveConfig(ctx, {profile: ''}, 'save')
-      config.update({protocol: 'http', host: '127.0.0.1', port: receiver.port})
-      const validated = await validateProfileConfig(ctx, config)
-      const events = new AppEventEmitter()
-      proxy = await createProxy(validated, events)
-      const connected = new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('Tunnel connection timed out')), 20000)
-        events.once('connect', () => {clearTimeout(timer); resolve()})
-        events.once('connect_error', (error: Error) => {clearTimeout(timer); reject(error)})
-      })
-      await connected
-      const url = new URL(validated.proxy.proxyURL)
-      url.pathname = receiver.path
-      url.search = ''
-      url.hash = ''
+      tunnel = await openForegroundTunnel(ctx, receiver.port)
+      const url = publicURL(tunnel.url, receiver.path)
       ctx.stdOut(`✓ Receiving into ${directory}`)
       ctx.stdOut(`✓ Upload URL: ${url}`)
       ctx.stdOut('Waiting for uploads... (Ctrl+C to stop)')

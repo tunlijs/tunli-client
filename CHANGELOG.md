@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.10.0] - unreleased
+
+### feat: `tunli serve`, `tunli send` and `tunli secret`
+- `serve` offers files or directories for download (`--once`, `--zip`)
+- `send` uploads files or directories to a `tunli receive` URL
+- `secret` receives a password or key through a one-time, end-to-end encrypted browser form
+
+### fix: transfers
+- Response bodies are no longer read into memory faster than they can be sent
+- `receive` lets a retried chunk replace an earlier attempt that is still hanging
+
 ## [0.9.1] - 2026-10-13
 
 ### fix: release binary crashes on startup (`__APP_VERSION__ is not defined`)

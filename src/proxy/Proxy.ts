@@ -16,10 +16,28 @@ interface TunnelRequestMeta {
   path: string
 }
 
+// first relay version that reports whether a response reached the visitor
+const DELIVERY_SERVER_VERSION = '0.6.0'
+
+// kept small so that pings are not stuck behind a long queue on slow uplinks
+const SEND_HIGH_WATER_MARK = 1024 * 1024
+
+/** Bytes that were emitted on this socket but have not left the process yet. */
+const unsentBytes = (socket: Socket): number => {
+  const engine = socket.io.engine as unknown as {
+    writeBuffer?: Array<{data?: string | Buffer}>
+    transport?: {ws?: {bufferedAmount?: number}}
+  } | undefined
+  const queued = engine?.writeBuffer?.reduce((sum, packet) => sum + (packet.data?.length ?? 1), 0) ?? 0
+  // emits made while disconnected wait here
+  const waiting = (socket as unknown as {sendBuffer?: unknown[]}).sendBuffer?.length ?? 0
+  return waiting + queued + (engine?.transport?.ws?.bufferedAmount ?? 0)
+}
+
 export const createProxy = async (
   config: ProfileConfig,
   appEventEmitter: AppEventEmitter
-): Promise<{ disconnect: () => void }> => {
+): Promise<{ disconnect: () => void; confirmsDelivery: boolean }> => {
 
   const apiClient = config.apiClient
   const connectInfoResult = await apiClient.connectInfo()
@@ -41,6 +59,8 @@ export const createProxy = async (
   if (minClientVersion && !isVersionCompatible(CLIENT_VERSION, minClientVersion)) {
     throw new VersionIncompatibleError(ERROR_MESSAGES.VERSION_INCOMPATIBLE(minClientVersion, CLIENT_VERSION))
   }
+
+  const confirmsDelivery = isVersionCompatible(serverVersion, DELIVERY_SERVER_VERSION)
 
   const token = config.serverConfig.authToken
 
@@ -73,6 +93,10 @@ export const createProxy = async (
     pingSocket.volatile.emit('ping', () => appEventEmitter.emit('latency', Date.now() - start))
   }
 
+  type ActiveRequest = {method: string; path: string; status?: number; sent?: boolean; abort: () => void}
+  const requests = new Map<Socket, Map<string, ActiveRequest>>()
+  let closing = false
+
   const sockets = Array.from({length: connectionPoolSize}, createSocket)
 
   for (const socket of sockets) {
@@ -85,6 +109,26 @@ export const createProxy = async (
         pingInterval = setInterval(ping, PING_INTERVAL)
       }
     })
+
+    // requests whose response is still on its way, by request id
+    const active = new Map<string, ActiveRequest>()
+    requests.set(socket, active)
+
+    // `delivered` is undefined if nobody can tell any more
+    const settle = (requestId: string, delivered: boolean | undefined) => {
+      const entry = active.get(requestId)
+      if (!entry) return
+      active.delete(requestId)
+      if (delivered === false) {
+        entry.abort()
+      }
+      // while we shut down ourselves there is nothing to report
+      if (closing) return
+      appEventEmitter.emit('response-closed', {method: entry.method, path: entry.path, status: entry.status, delivered})
+    }
+    socket.on('response-closed', settle)
+    // the relay still delivers a response it has received completely
+    socket.on('disconnect', () => [...active].forEach(([id, entry]) => settle(id, entry.sent ? undefined : false)))
 
     socket.on('disconnect', (r) => {
       if (pingSocket === socket) {
@@ -126,6 +170,8 @@ export const createProxy = async (
       let requestFinished = false
       let pendingCapture: (() => void) | null = null
       const forwardStart = Date.now()
+      let aborted = false
+      let response: http.IncomingMessage | undefined
       const requestFn = config.target.protocol === 'https' ? https.request : http.request
       const localReq = requestFn(
         {
@@ -140,6 +186,15 @@ export const createProxy = async (
           }),
         },
         (localRes) => {
+          response = localRes
+          const entry = requests.get(socket)?.get(requestId)
+          if (entry && localRes.statusCode !== undefined) {
+            entry.status = localRes.statusCode
+          }
+          // an older relay never confirms, so forget the request once the response is read
+          if (!confirmsDelivery) {
+            localRes.once('close', () => requests.get(socket)?.delete(requestId))
+          }
           socket.emit('response', requestId, {
             statusCode: localRes.statusCode,
             statusMessage: localRes.statusMessage,
@@ -181,8 +236,47 @@ export const createProxy = async (
           // captured-request event isn't a truncated snapshot.
           if (requestFinished) emitCaptured()
           else pendingCapture = emitCaptured
-          localRes.on('data', (chunk: Buffer) => socket.emit('response-pipe', requestId, chunk))
-          localRes.on('end', () => socket.emit('response-pipe-end', requestId))
+          localRes.on('data', (chunk: Buffer) => {
+            // socket.io would keep everything emitted while disconnected in memory
+            if (!socket.connected) {
+              localRes.destroy()
+              return
+            }
+            socket.emit('response-pipe', requestId, chunk)
+            // without this the whole response is read into memory as fast as the local app delivers it
+            if (unsentBytes(socket) > SEND_HIGH_WATER_MARK) {
+              localRes.pause()
+              const resume = () => {
+                if (localRes.destroyed) return
+                if (!socket.connected) {
+                  localRes.destroy(new Error('Tunnel disconnected'))
+                }
+                else if (unsentBytes(socket) > SEND_HIGH_WATER_MARK) {
+                  setTimeout(resume, 10)
+                }
+                else {
+                  localRes.resume()
+                }
+              }
+              setTimeout(resume, 10)
+            }
+          })
+          localRes.on('end', () => {
+            socket.emit('response-pipe-end', requestId)
+            const entry = requests.get(socket)?.get(requestId)
+            // the response only counts as sent once it has left this process
+            const markSent = () => {
+              if (!entry || !socket.connected) {
+                return
+              }
+              if (unsentBytes(socket) === 0) {
+                entry.sent = true
+              } else {
+                setTimeout(markSent, 50)
+              }
+            }
+            markSent()
+          })
           localRes.on('error', (e: Error) => socket.emit('response-pipe-error', requestId, e.message))
         },
       )
@@ -228,8 +322,23 @@ export const createProxy = async (
       socket.on('request-pipes', onPipes)
       socket.on('request-pipe-end', onPipeEnd)
       socket.on('request-pipe-error', onPipeError)
+      requests.get(socket)?.set(requestId, {
+        method: meta.method,
+        path: meta.path,
+        abort: () => {
+          aborted = true
+          cleanup()
+          pendingCapture = null
+          response?.destroy()
+          localReq.destroy()
+        },
+      })
       localReq.on('error', (e: Error) => {
         cleanup()
+        if (!confirmsDelivery) {
+          requests.get(socket)?.delete(requestId)
+        }
+        if (aborted) return
         appEventEmitter.emit('request-error', e, {isUpgrade: false, requestId})
         socket.emit('request-error', requestId, e.message)
       })
@@ -245,6 +354,8 @@ export const createProxy = async (
       : net.connect(config.target.port, config.target.host)
 
     tcpSocket.once('connect', () => {
+      // the visitor may be gone already
+      if (tcpSocket.writableEnded) return
       const headers = {...meta.headers, host: config.target.host}
       const rawHeaders = Object.entries(headers)
         .map(([k, v]) => `${k}: ${v}`)
@@ -299,16 +410,35 @@ export const createProxy = async (
     const onPipe = (id: string, chunk: Buffer) => {
       if (id === requestId) tcpSocket.write(chunk)
     }
+    // the relay bundles chunks that had to wait
+    const onPipes = (id: string, chunks: Array<{chunk: Buffer}>) => {
+      for (const {chunk} of chunks) {
+        onPipe(id, chunk)
+      }
+    }
     const onPipeEnd = (id: string) => {
       if (id === requestId) {
-        socket.off('request-pipe', onPipe);
+        socket.off('request-pipe', onPipe)
+        socket.off('request-pipes', onPipes)
+        socket.off('request-pipe-end', onPipeEnd)
         tcpSocket.end()
       }
     }
     socket.on('request-pipe', onPipe)
-    socket.once('request-pipe-end', onPipeEnd)
-    tcpSocket.once('close', () => socket.off('request-pipe', onPipe))
+    socket.on('request-pipes', onPipes)
+    // not `once`: the end of any other request on this socket would use it up
+    socket.on('request-pipe-end', onPipeEnd)
+    tcpSocket.once('close', () => {
+      socket.off('request-pipe', onPipe)
+      socket.off('request-pipes', onPipes)
+      socket.off('request-pipe-end', onPipeEnd)
+    })
   }
 
-  return {disconnect: () => sockets.forEach(s => s.disconnect())}
+  const disconnect = () => {
+    closing = true
+    sockets.forEach(s => s.disconnect())
+  }
+
+  return {disconnect, confirmsDelivery}
 }

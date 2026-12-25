@@ -43,6 +43,8 @@ export type CapturedRequestEvent = {
   response: { status: number; durationMs: number }
 }
 
+export type ResponseClosedEvent = {method: string; path: string; status: number | undefined; delivered: boolean | undefined}
+
 type AppEvents =
   "connect"
   | "disconnect"
@@ -55,6 +57,7 @@ type AppEvents =
   | "latency"
   | "request-count"
   | "captured-request"
+  | "response-closed"
 
 export class AppEventEmitter extends EventEmitter {
 
@@ -68,6 +71,7 @@ export class AppEventEmitter extends EventEmitter {
   on(eventName: 'latency', listener: (ms: number) => void): this
   on(eventName: 'request-count', listener: (count: number) => void): this
   on(eventName: 'captured-request', listener: (data: CapturedRequestEvent) => void): this
+  on(eventName: 'response-closed', listener: (data: ResponseClosedEvent) => void): this
   on(eventName: AppEvents, listener: (...args: any[]) => unknown): this
   on(eventName: AppEvents, listener: (...args: any[]) => unknown): this {
     super.on(eventName, listener)
@@ -85,6 +89,7 @@ export class AppEventEmitter extends EventEmitter {
   emit(eventName: 'latency', ms: number): boolean
   emit(eventName: 'request-count', count: number): boolean
   emit(eventName: 'captured-request', data: CapturedRequestEvent): boolean
+  emit(eventName: 'response-closed', data: ResponseClosedEvent): boolean
   emit(eventName: AppEvents, ...args: any[]): boolean {
     return super.emit(eventName, ...args)
   }

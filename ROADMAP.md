@@ -8,11 +8,7 @@
 
 - **Request editor** (web portal) — edit method, path, headers and body of a captured request before replaying it. Intentionally scoped to the local web portal where an editor UI is practical; too unwieldy for the TUI.
 
-- **`tunli setup` — interactive config wizard** — step-by-step CLI walkthrough for first-time setup and profile creation. Covers relay registration, target configuration, CIDR rules, share settings, and saves the result as a named profile. Replaces the need to remember flag combinations for complex configs.
-
 - **Custom / reserved subdomains** — let users claim a stable subdomain (`myapp.tunli.app`) that persists across restarts and re-registrations. Requires relay-side subdomain management and DNS wildcard setup. The single most-requested feature in comparable tools.
-
-- **`tunli up` — declarative multi-tunnel config** — define multiple tunnels in a YAML/TOML file, start all with `tunli up` and stop all with `tunli down`. Like docker-compose for tunnels. Useful for teams and projects with multiple services.
 
 - **HTTP Basic Auth on tunnel** — `tunli http 8080 --auth user:pass` adds Basic Auth in front of the public URL at the relay level, without touching the local app.
 

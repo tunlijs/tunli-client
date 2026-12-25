@@ -44,6 +44,9 @@ import {createCommandUp} from "#commands/CommandUp/CommandUp";
 import {createCommandDown} from "#commands/CommandDown/CommandDown";
 import {createCommandReplay} from "#commands/CommandReplay/CommandReplay";
 import {createCommandReceive} from "#commands/CommandReceive/CommandReceive";
+import {createCommandServe} from "#commands/CommandServe/CommandServe";
+import {createCommandSend} from "#commands/CommandSend/CommandSend";
+import {createCommandSecret} from "#commands/CommandSecret/CommandSecret";
 import {ApiClient} from "#api-client/ApiClient";
 import {readPackageJson} from "#package-json/packageJson";
 import {daemonClient} from "#daemon/DaemonClient";
@@ -114,6 +117,9 @@ program.addCommand(createCommandUp(ctx, program))
 program.addCommand(createCommandDown(ctx, program))
 program.addCommand(createCommandReplay(ctx, program))
 program.addCommand(createCommandReceive(ctx, program))
+program.addCommand(createCommandSecret(ctx, program))
+program.addCommand(createCommandSend(ctx, program))
+program.addCommand(createCommandServe(ctx, program))
 
 program.action(({options}: ParseResult) => {
   if (options.version) {

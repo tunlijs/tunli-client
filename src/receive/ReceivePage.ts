@@ -1,4 +1,4 @@
-export const renderReceivePage = (base: string, once: boolean, maxBytes: number): string => `<!doctype html>
+export const renderReceivePage = (once: boolean, maxBytes: number): string => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Send files · tunli</title><style>
 :root{font-family:system-ui,-apple-system,sans-serif;color-scheme:light dark}
@@ -18,7 +18,7 @@ li{border:1px solid #8885;border-radius:10px;padding:14px;margin:12px 0}.top{dis
 <div class="picker"><button id="drop" type="button">Choose files</button><span>or drop files anywhere on this page</span></div><input id="files" type="file" ${once ? '' : 'multiple'}><ul id="list"></ul><p id="status" aria-live="polite"></p>
 <script>
 'use strict';
-const base=${JSON.stringify(base)},once=${once},maxBytes=${maxBytes};
+const base=location.pathname.replace(/\\/?$/,'/'),once=${once},maxBytes=${maxBytes};
 const drop=document.getElementById('drop'),input=document.getElementById('files'),list=document.getElementById('list'),status=document.getElementById('status');
 const jobs=[];let running=0;
 const storageKey=file=>'tunli-receive:'+base+':'+file.name+':'+file.size+':'+file.lastModified;

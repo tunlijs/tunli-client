@@ -7,11 +7,13 @@ Tunli is a developer-first tunneling tool that gives you full control — use th
 **Binary (no Node.js required):**
 
 ```bash
+mkdir -p ~/.local/bin   # must be in your PATH
+
 # Linux
-curl -L https://github.com/tunlijs/tunli-client/releases/latest/download/tunli-linux.tar.gz | tar -xz -C /usr/local/bin
+curl -L https://github.com/tunlijs/tunli-client/releases/latest/download/tunli-linux.tar.gz | tar -xz -C ~/.local/bin
 
 # macOS
-curl -L https://github.com/tunlijs/tunli-client/releases/latest/download/tunli-macos.tar.gz | tar -xz -C /usr/local/bin
+curl -L https://github.com/tunlijs/tunli-client/releases/latest/download/tunli-macos.tar.gz | tar -xz -C ~/.local/bin
 ```
 
 Or download manually from the [releases page](https://github.com/tunlijs/tunli-client/releases).
@@ -87,6 +89,37 @@ tunli receive ~/uploads --max-size 4096 # allow files up to 4096 MB
 ```
 
 The URL contains a random secret path. The browser sends files in 4 MB chunks, verifies each chunk, and can retry or resume an interrupted upload. Pause, resume, and cancel are available per file; after a page reload, select the same file again to resume it while the receiver is still running. Partially uploaded files stay hidden until completion. Files with an existing name get a numbered suffix instead of overwriting the original. The default maximum size is 10240 MB per file. The relay forwards uploads to this machine; it does not store them.
+
+### `tunli send <url> <paths...>`
+
+Send files to a running `tunli receive` from the terminal instead of the browser. Directories are packed into a `.tar.gz` (including hidden files such as `.env` and `.git`). With `receive --once`, only the first file is accepted.
+
+```bash
+tunli send https://abc.tunli.app/receive/… filea fileb
+tunli send https://abc.tunli.app/receive/… ./
+```
+
+### `tunli serve <paths...>`
+
+The other direction of `receive`: offer files for download. A single file gets a direct link and a `curl` command, several files get a download page. Runs in the foreground until Ctrl+C.
+
+```bash
+tunli serve report.pdf
+tunli serve ./photos
+tunli serve ./project --zip --once   # one .tar.gz, stop after one download
+```
+
+With `--once`, detecting a completed download needs relay 0.6.0 or later; with an older relay the link is closed to others and you stop with Ctrl+C. Completion is detected on the relay, so a very small file fetched by a link preview can use up the link. Anyone with the link can download. Hidden files and symlinks inside directories are left out; a file you name explicitly is always offered.
+
+### `tunli secret [directory]`
+
+Receive a password, API key or other text from someone else. Send them the printed link; they paste the text into a form, and it is saved on your machine as `secret.txt` (mode `0600`). `directory` defaults to a new `./tunli_secrets_<yyyymmddhhmmss>` folder.
+
+```bash
+tunli secret
+```
+
+The link works once and expires after one hour. The text is encrypted in the sender's browser (AES-256-GCM) with a key that is part of the link after `#` and is therefore never sent to the relay. This protects against reading or logging on the relay, not against a relay that deliberately alters the form page. Anyone who has the full link can submit, so send it over a channel you trust.
 
 ### `tunli start <profile>`
 
