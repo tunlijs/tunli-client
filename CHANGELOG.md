@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.10.0] - unreleased
+## [0.10.0] - 2026-12-26
 
 ### feat: `tunli serve`, `tunli send` and `tunli secret`
 - `serve` offers files or directories for download (`--once`, `--zip`)
