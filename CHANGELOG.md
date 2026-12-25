@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.10.1] - 2026-12-26
+
+### security: update dependencies
+- `ws` 8.23.4, `es-toolkit` 1.54.0, `socket.io-parser` 4.2.8, `engine.io-client` 6.6.9
+- remove the unused development dependency `nodemon`, which pulled in `minimatch`
+
 ## [0.10.0] - 2026-12-26
 
 ### feat: `tunli serve`, `tunli send` and `tunli secret`
