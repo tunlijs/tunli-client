@@ -2,7 +2,15 @@
 
 Tunli is a developer-first tunneling tool that gives you full control — use the official server at [tunli.app](https://tunli.app) or run your own with [tunli-server](https://github.com/tunlijs/tunli-server).
 
+**Website and documentation:** [tunli.app](https://tunli.app) · [Docs](https://tunli.app/docs/overview)
+
 ## Installation
+
+**Install script (macOS and Linux, no root required):**
+
+```bash
+curl -L https://get.tunli.app | sh
+```
 
 **Binary (no Node.js required):**
 
