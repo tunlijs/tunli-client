@@ -10,7 +10,9 @@ export class ReplayBuffer {
 
   push(req: StoredRequest): void {
     this.#entries.push(req)
-    if (this.#entries.length > this.#capacity) this.#entries.shift()
+    if (this.#entries.length > this.#capacity) {
+      this.#entries.shift()
+    }
   }
 
   getAll(limit?: number): StoredRequestMeta[] {

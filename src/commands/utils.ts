@@ -25,7 +25,9 @@ export const promptUrl = async (question: string, defaultValue?: string): Promis
     const input = await prompt(question, defaultValue)
     try {
       const parsed = new URL(input)
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error()
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        throw new Error()
+      }
       return input
     } catch {
       process.stdout.write('  Invalid URL. Must start with http:// or https://.\n')
@@ -64,7 +66,9 @@ export const confirm = (question: string): Promise<boolean> => {
     let answered = false
     rl.on('close', () => {
       process.stdout.write('\n');
-      if (!answered) resolve(false)
+      if (!answered) {
+        resolve(false)
+      }
     })
     rl.question(question, answer => {
       answered = true

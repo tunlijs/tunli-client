@@ -32,7 +32,9 @@ export const downloadBinaryUpdate = async (onComplete: (result: UpdateResult) =>
   try {
     onComplete({status: 'progress', message: 'Downloading...'})
     const response = await fetch(url)
-    if (!response.ok || !response.body) throw new Error(`Download failed: ${response.status}`)
+    if (!response.ok || !response.body) {
+      throw new Error(`Download failed: ${response.status}`)
+    }
     await pipeline(Readable.fromWeb(response.body), createWriteStream(tmpTar))
 
     onComplete({status: 'progress', message: 'Extracting...'})
@@ -42,7 +44,9 @@ export const downloadBinaryUpdate = async (onComplete: (result: UpdateResult) =>
 
     onComplete({status: 'progress', message: 'Preparing...'})
     await chmod(tmpBin, 0o755).catch((e: NodeJS.ErrnoException) => {
-      if (e.code === 'ENOENT') throw new Error('Extracted binary not found — the release archive may be corrupted')
+      if (e.code === 'ENOENT') {
+        throw new Error('Extracted binary not found — the release archive may be corrupted')
+      }
       throw e
     })
     mkdirSync(TUNLI_BIN_DIR, {recursive: true})

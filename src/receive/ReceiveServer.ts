@@ -48,7 +48,9 @@ const readMetadata = async (req: IncomingMessage): Promise<unknown> => {
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > 8192) throw new Error('Metadata is too large')
+    if (size > 8192) {
+      throw new Error('Metadata is too large')
+    }
     parts.push(chunk)
   }
   return JSON.parse(Buffer.concat(parts).toString('utf8')) as unknown
@@ -66,7 +68,9 @@ const snapshot = (upload: Upload) => ({
 export const startReceiveServer = async (directory: string, options: ReceiveOptions): Promise<ReceiveServer> => {
   await mkdir(directory, {recursive: true})
   const target = await realpath(directory)
-  if (!(await stat(target)).isDirectory()) throw new Error('Destination is not a directory')
+  if (!(await stat(target)).isDirectory()) {
+    throw new Error('Destination is not a directory')
+  }
   const path = `/receive/${randomBytes(24).toString('base64url')}`
   const uploads = new Map<string, Upload>()
   let completed = false
@@ -80,7 +84,9 @@ export const startReceiveServer = async (directory: string, options: ReceiveOpti
   const cleanup = setInterval(() => {
     const cutoff = Date.now() - SESSION_TTL
     for (const upload of uploads.values()) {
-      if (!upload.active && upload.updatedAt < cutoff) void discard(upload)
+      if (!upload.active && upload.updatedAt < cutoff) {
+        void discard(upload)
+      }
     }
   }, 60_000)
   cleanup.unref()
@@ -111,7 +117,9 @@ export const startReceiveServer = async (directory: string, options: ReceiveOpti
         send(res, 429, {message: 'Too many active uploads'})
         return
       }
-      if (options.once) creatingOnce = true
+      if (options.once) {
+        creatingOnce = true
+      }
       try {
         let metadata: unknown
         try {metadata = await readMetadata(req)} catch {send(res, 400, {message: 'Invalid upload metadata'}); return}
@@ -198,8 +206,12 @@ export const startReceiveServer = async (directory: string, options: ReceiveOpti
       })
       try {
         await pipeline(req, check, createWriteStream(upload.temp, {flags: 'r+', start: offset}))
-        if (bytes !== expected) throw new Error('Incomplete chunk')
-        if (hash.digest('hex') !== digest.toLowerCase()) throw new Error('Chunk checksum mismatch')
+        if (bytes !== expected) {
+          throw new Error('Incomplete chunk')
+        }
+        if (hash.digest('hex') !== digest.toLowerCase()) {
+          throw new Error('Chunk checksum mismatch')
+        }
         upload.offset += bytes
         send(res, 200, snapshot(upload))
       } catch (error) {
@@ -226,7 +238,9 @@ export const startReceiveServer = async (directory: string, options: ReceiveOpti
         for (let index = 1; ; index++) {
           try {await link(upload.temp, join(target, savedName)); break}
           catch (error) {
-            if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+            if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+              throw error
+            }
             const dot = upload.name.lastIndexOf('.')
             const stem = dot > 0 ? upload.name.slice(0, dot) : upload.name
             const ext = dot > 0 ? upload.name.slice(dot) : ''
@@ -238,7 +252,9 @@ export const startReceiveServer = async (directory: string, options: ReceiveOpti
         await unlink(upload.temp).catch(() => {})
         options.onUpload(savedName, upload.size)
         send(res, 201, snapshot(upload))
-        if (options.once) res.once('finish', options.onOnceComplete)
+        if (options.once) {
+          res.once('finish', options.onOnceComplete)
+        }
       } catch (error) {
         send(res, 500, {message: error instanceof Error ? error.message : 'Could not complete upload'})
       } finally {
@@ -260,7 +276,9 @@ export const startReceiveServer = async (directory: string, options: ReceiveOpti
     throw error
   }
   const address = server.address()
-  if (!address || typeof address === 'string') throw new Error('Could not start upload server')
+  if (!address || typeof address === 'string') {
+    throw new Error('Could not start upload server')
+  }
   return {port: address.port, path, close: () => new Promise(resolve => {
     clearInterval(cleanup)
     server.close(() => {

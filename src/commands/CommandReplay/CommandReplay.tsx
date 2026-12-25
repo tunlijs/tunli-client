@@ -9,8 +9,12 @@ import {ERROR_MESSAGES} from "#lib/errorMessages"
 
 const statusColor = (status: number | null | undefined): string => {
   if (!status) return '—'
-  if (status >= 500) return chalk.red(String(status))
-  if (status >= 400) return chalk.yellow(String(status))
+  if (status >= 500) {
+    return chalk.red(String(status))
+  }
+  if (status >= 400) {
+    return chalk.yellow(String(status))
+  }
   return chalk.green(String(status))
 }
 
@@ -28,11 +32,17 @@ const RequestPickerApp = ({requests, onSelect}: PickerAppProps) => {
       exit();
       return
     }
-    if (key.upArrow) setIndex(i => Math.max(0, i - 1))
-    if (key.downArrow) setIndex(i => Math.min(requests.length - 1, i + 1))
+    if (key.upArrow) {
+      setIndex(i => Math.max(0, i - 1))
+    }
+    if (key.downArrow) {
+      setIndex(i => Math.min(requests.length - 1, i + 1))
+    }
     if (key.return) {
       const r = requests[index]
-      if (r) onSelect(r)
+      if (r) {
+        onSelect(r)
+      }
       exit()
     }
   })
@@ -144,7 +154,9 @@ export const createCommandReplay = (ctx: Context, _program: Command) => {
         ctx.stdErr(e instanceof Error ? e.message : String(e))
         return null
       })
-      if (!res) return ctx.exit(1)
+      if (!res) {
+        return ctx.exit(1)
+      }
       if (res.type === 'error') {
         ctx.stdErr(res.message)
         return ctx.exit(1)

@@ -24,7 +24,9 @@ export const createCommandConfig = (ctx: Context, _program: Command) => {
     .addCommand(configDeleteCommand(ctx))
     .addCommand(new Command('dump').action(() => {
       ctx.stdOut(formatConfig(ctx.config.global))
-      if (ctx.config.local) ctx.stdOut(formatConfig(ctx.config.local))
+      if (ctx.config.local) {
+        ctx.stdOut(formatConfig(ctx.config.local))
+      }
     }))
 
   cmd.extendUsage()

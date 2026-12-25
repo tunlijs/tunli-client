@@ -37,7 +37,9 @@ export function resolveConfig(ctx: Context, options: SharedOptions, mode: "profi
   if (mode === 'profile') {
     const profileName = options.profile ?? config.defaultProfile ?? DEFAULT_PROFILE_NAME
     const profile = config.profile(profileName)
-    if (profile.exists()) return profile
+    if (profile.exists()) {
+      return profile
+    }
     return config.profile(config.defaultProfile ?? DEFAULT_PROFILE_NAME)
   }
   return config

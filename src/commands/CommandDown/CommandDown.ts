@@ -18,7 +18,9 @@ export const createCommandDown = (ctx: Context, _program: Command) => {
       }
 
       const listResult = await daemonClient().send({type: 'list'})
-      if (listResult.type !== 'list') return ctx.exit(1)
+      if (listResult.type !== 'list') {
+        return ctx.exit(1)
+      }
 
       const localProfileNames = new Set(ctx.config.local.profiles.map(p => p.name))
       const toStop = listResult.tunnels.filter(t => localProfileNames.has(t.profileName))

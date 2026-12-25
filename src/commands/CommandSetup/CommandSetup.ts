@@ -28,7 +28,9 @@ export const createCommandSetup = (ctx: Context, _program: Command) => {
         ctx.stdErr('  Run `tunli register` manually and then re-run `tunli setup`.')
         return ctx.exit(1)
       }
-      if (!ctx.config.global.activeServer) ctx.config.global.activeServer = serverName
+      if (!ctx.config.global.activeServer) {
+        ctx.config.global.activeServer = serverName
+      }
       serverConf.setUrl(relayUrl).setAuthToken(data).save()
       const isNew = loadIdentity() === null
       const identity = ensureIdentity()
@@ -37,7 +39,9 @@ export const createCommandSetup = (ctx: Context, _program: Command) => {
         ctx.stdOut(`  ✓ Identity: ${encodePublicKey(identity.publicKeyRaw)} (${fingerprint(identity.publicKeyRaw)})`)
       }
     } else {
-      if (serverConf.url !== relayUrl) serverConf.setUrl(relayUrl).save()
+      if (serverConf.url !== relayUrl) {
+        serverConf.setUrl(relayUrl).save()
+      }
       ctx.stdOut(`  ✓ Registered with ${relayUrl}`)
     }
 

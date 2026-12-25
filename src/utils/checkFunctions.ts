@@ -31,9 +31,13 @@ export const checkIpV4Cidr = (value: unknown): IPv4Address => {
  */
 export const checkInt = (value: unknown, errorMessage = 'Value must be an integer'): number => {
 
-  if (typeof value === 'number' && Number.isInteger(value)) return value
+  if (typeof value === 'number' && Number.isInteger(value)) {
+    return value
+  }
 
-  if (value == null) throw new InvalidArgumentError(errorMessage);
+  if (value == null) {
+    throw new InvalidArgumentError(errorMessage);
+  }
 
   const stringValue = value.toString()
 
@@ -79,7 +83,9 @@ export const checkMd5 = (hash: string) => {
 
 export const checkPort = (value: unknown): number => {
   const port = checkInt(value, 'Port must be a valid integer')
-  if (port < 1 || port > 65535) throw new InvalidArgumentError('Port must be between 1 and 65535')
+  if (port < 1 || port > 65535) {
+    throw new InvalidArgumentError('Port must be between 1 and 65535')
+  }
   return port
 }
 

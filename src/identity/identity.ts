@@ -13,7 +13,9 @@ export const encodePublicKey = (publicKeyRaw: Buffer): string =>
   TUNLI_PREFIX + publicKeyRaw.toString('base64url')
 
 export const decodePublicKey = (encoded: string): Buffer => {
-  if (!encoded.startsWith(TUNLI_PREFIX)) throw new Error('Invalid tunli public key')
+  if (!encoded.startsWith(TUNLI_PREFIX)) {
+    throw new Error('Invalid tunli public key')
+  }
   return Buffer.from(encoded.slice(TUNLI_PREFIX.length), 'base64url')
 }
 
@@ -35,7 +37,9 @@ export const saveIdentity = (identity: Identity): void => {
 }
 
 export const loadIdentity = (): Identity | null => {
-  if (!existsSync(IDENTITY_KEY_PATH) || !existsSync(IDENTITY_PUB_PATH)) return null
+  if (!existsSync(IDENTITY_KEY_PATH) || !existsSync(IDENTITY_PUB_PATH)) {
+    return null
+  }
   const privateKeyPem = readFileSync(IDENTITY_KEY_PATH, 'utf-8')
   const publicKeyRaw = decodePublicKey(readFileSync(IDENTITY_PUB_PATH, 'utf-8').trim())
   return {privateKeyPem, publicKeyRaw}
@@ -43,7 +47,9 @@ export const loadIdentity = (): Identity | null => {
 
 export const ensureIdentity = (): Identity => {
   const existing = loadIdentity()
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
   const identity = generate()
   saveIdentity(identity)
   return identity

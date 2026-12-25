@@ -9,7 +9,9 @@
 
 process.removeAllListeners('warning')
 process.on('warning', (w: Error & { code?: string }) => {
-  if (w.code !== 'DEP0169') process.stderr.write(`Warning: ${w.message}\n`)
+  if (w.code !== 'DEP0169') {
+    process.stderr.write(`Warning: ${w.message}\n`)
+  }
 })
 
 if (process.env.TUNLI_DAEMON === '1') {
@@ -22,7 +24,9 @@ if (process.env.TUNLI_DAEMON === '1') {
   if (existsSync(RESTART_DUMP_FILEPATH)) {
     const {daemonClient} = await import('./daemon/DaemonClient.js')
     const client = daemonClient()
-    if (!await client.isRunning()) await client.start()
+    if (!await client.isRunning()) {
+      await client.start()
+    }
   }
   await import('./client.js')
 }

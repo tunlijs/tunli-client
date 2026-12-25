@@ -34,7 +34,9 @@ const formatCommandToken = (cmd: CommandDef): string => {
     .map(formatArgToken)
   const hasSubCmds = (cmd.children ?? []).some(c => c.type === 'command')
   const parts = [cmd.name, ...args]
-  if (hasSubCmds) parts.push('<command>')
+  if (hasSubCmds) {
+    parts.push('<command>')
+  }
   return parts.join(' ')
 }
 
@@ -60,8 +62,12 @@ export const formatHelp = (node: CommandDef, path: string[]): string => {
   // Usage line(s)
   const usageParts = [...path]
   for (const arg of argDefs) usageParts.push(formatArgToken(arg))
-  if (subCommands.length) usageParts.push('<command>')
-  if (optDefs.length) usageParts.push('[options]')
+  if (subCommands.length) {
+    usageParts.push('<command>')
+  }
+  if (optDefs.length) {
+    usageParts.push('[options]')
+  }
 
   const lines: string[] = [`Usage: ${usageParts.join(' ')}`]
 
@@ -71,11 +77,15 @@ export const formatHelp = (node: CommandDef, path: string[]): string => {
       const cmdArgs = (cmd.children ?? []).filter((c): c is ArgumentDef => c.type === 'argument').map(formatArgToken)
       const hasOpts = (cmd.children ?? []).some(c => c.type === 'option')
       const cmdParts = [...path, cmd.name, ...cmdArgs]
-      if (hasOpts) cmdParts.push('[options]')
+      if (hasOpts) {
+        cmdParts.push('[options]')
+      }
       lines.push(`       ${cmdParts.join(' ')}`)
       if (cmd.showAliasUsage) {
         const alias = formatAliasToken(cmd)
-        if (alias) lines.push(`       ${[...path, alias].join(' ')}`)
+        if (alias) {
+          lines.push(`       ${[...path, alias].join(' ')}`)
+        }
       }
     }
   }
@@ -101,7 +111,9 @@ export const formatHelp = (node: CommandDef, path: string[]): string => {
       rows.push([formatCommandToken(cmd), cmd.description])
       if (cmd.showUsage === 'global' && cmd.showAliasUsage) {
         const alias = formatAliasToken(cmd)
-        if (alias) rows.push([alias, `Alias for '${cmd.name}'`])
+        if (alias) {
+          rows.push([alias, `Alias for '${cmd.name}'`])
+        }
       }
     }
     lines.push(columns(rows))
@@ -145,7 +157,9 @@ export const findCommand = (
     const next = (current.children ?? []).find(
       (c): c is CommandDef => c.type === 'command' && (c.name === segment || c.alias === segment)
     )
-    if (!next) return undefined
+    if (!next) {
+      return undefined
+    }
     current = next
   }
   return current

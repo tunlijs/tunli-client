@@ -22,7 +22,9 @@ export const createCommandRestart = (ctx: Context, _program: Command) => {
       })
       const config = resolveConfig(ctx, options, 'config-only')
 
-      if (config.profile(profile).exists()) return config.profile(profile)
+      if (config.profile(profile).exists()) {
+        return config.profile(profile)
+      }
 
       if (!options.local && !options.global && config.isLocal() && ctx.config.global.profile(profile).exists()) {
         return ctx.config.global.profile(profile)

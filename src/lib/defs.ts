@@ -34,7 +34,9 @@ export const LOCAL_CONFIG_LOOKUP_FILES = (() => {
   do {
     const lookupDir = resolve(localLookupDirParts.length === 1 ? '/' : localLookupDirParts.join('/'))
     const rel = relative(home, lookupDir)
-    if (rel.startsWith('..') || !rel) break
+    if (rel.startsWith('..') || !rel) {
+      break
+    }
     localLookups.push(resolve(lookupDir, CONFIG_DIR_NAME, `config.json`))
   } while (localLookupDirParts.pop() !== undefined && localLookupDirParts.length)
 

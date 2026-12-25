@@ -42,7 +42,9 @@ export const createProxy = async (
   const apiClient = config.apiClient
   const connectInfoResult = await apiClient.connectInfo()
 
-  if (connectInfoResult.error) throw connectInfoResult.error
+  if (connectInfoResult.error) {
+    throw connectInfoResult.error
+  }
 
   const {
     socketUrl: TUNNEL_HOST,
@@ -234,8 +236,12 @@ export const createProxy = async (
           // forwarded (e.g. it rejects early without reading the body). Defer
           // capturing bodyChunks/bodySize until the body is fully known so the
           // captured-request event isn't a truncated snapshot.
-          if (requestFinished) emitCaptured()
-          else pendingCapture = emitCaptured
+          if (requestFinished) {
+            emitCaptured()
+          }
+          else {
+            pendingCapture = emitCaptured
+          }
           localRes.on('data', (chunk: Buffer) => {
             // socket.io would keep everything emitted while disconnected in memory
             if (!socket.connected) {
@@ -285,7 +291,9 @@ export const createProxy = async (
         if (id !== requestId) return
         const data = Buffer.from(chunk)
         bodySize += data.length
-        if (!isExcluded && bodySize <= REPLAY_BODY_LIMIT) bodyChunks.push(data)
+        if (!isExcluded && bodySize <= REPLAY_BODY_LIMIT) {
+          bodyChunks.push(data)
+        }
         localReq.write(data)
       }
       const onPipes = (id: string, chunks: Array<{chunk: Buffer}>) => {
@@ -379,7 +387,9 @@ export const createProxy = async (
       const headers: Record<string, string> = {}
       for (const line of lines.slice(1)) {
         const colon = line.indexOf(':')
-        if (colon > -1) headers[line.slice(0, colon).trim().toLowerCase()] = line.slice(colon + 1).trim()
+        if (colon > -1) {
+          headers[line.slice(0, colon).trim().toLowerCase()] = line.slice(colon + 1).trim()
+        }
       }
       const responseData = {
         statusCode: Number(statusCodeStr),
@@ -390,7 +400,9 @@ export const createProxy = async (
 
       // Remaining bytes after headers = start of WS frame data
       const remaining = Buffer.from(headerBuf.slice(headerEnd + 4), 'binary')
-      if (remaining.length) socket.emit('response-pipe', requestId, remaining)
+      if (remaining.length) {
+        socket.emit('response-pipe', requestId, remaining)
+      }
 
       tcpSocket.off('data', onData)
       tcpSocket.on('data', (data: Buffer) => socket.emit('response-pipe', requestId, data))
@@ -408,7 +420,9 @@ export const createProxy = async (
 
     // end-user WS frames → local app
     const onPipe = (id: string, chunk: Buffer) => {
-      if (id === requestId) tcpSocket.write(chunk)
+      if (id === requestId) {
+        tcpSocket.write(chunk)
+      }
     }
     // the relay bundles chunks that had to wait
     const onPipes = (id: string, chunks: Array<{chunk: Buffer}>) => {

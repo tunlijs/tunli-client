@@ -88,7 +88,9 @@ export class ApiClient {
         server
       }
     })
-    if (response.isError) return errorResponse(response)
+    if (response.isError) {
+      return errorResponse(response)
+    }
     return successResponse(response, response.data.authToken as string)
   }
 
@@ -97,7 +99,9 @@ export class ApiClient {
     const profileHash = profileName === DEFAULT_PROFILE_NAME ? undefined : sha256(profileName)
 
     const response = await this.#doPost('/create-proxy', {targetHash, profileHash})
-    if (response.isError) return errorResponse(response)
+    if (response.isError) {
+      return errorResponse(response)
+    }
     return successResponse(response, response.data as any)
   }
 
@@ -106,7 +110,9 @@ export class ApiClient {
     const profileHash = profileName === DEFAULT_PROFILE_NAME ? undefined : sha256(profileName)
 
     const response = await this.#doPost(`/renew-proxy/${proxyURL}`, {targetHash, profileHash})
-    if (response.isError) return errorResponse(response)
+    if (response.isError) {
+      return errorResponse(response)
+    }
     return successResponse(response, response.data.success as boolean)
   }
 
@@ -118,7 +124,9 @@ export class ApiClient {
     minClientVersion: string | undefined;
   }>> {
     const response = await this.#doGet('/connect-info')
-    if (response.isError) return errorResponse(response)
+    if (response.isError) {
+      return errorResponse(response)
+    }
     return successResponse(response, {
       socketUrl: response.data.socketUrl as string,
       capturePath: response.data.capturePath as string,

@@ -29,11 +29,15 @@ export abstract class LoggerAbstract implements Logger {
   }
 
   info(message: string) {
-    if (this.#level >= 2) this.#write('info', message)
+    if (this.#level >= 2) {
+      this.#write('info', message)
+    }
   }
 
   warn(message: string) {
-    if (this.#level >= 1) this.#write('warning', message)
+    if (this.#level >= 1) {
+      this.#write('warning', message)
+    }
   }
 
   error(message: string) {
@@ -41,16 +45,22 @@ export abstract class LoggerAbstract implements Logger {
   }
 
   debug(message: string) {
-    if (this.#level >= 3) this.#write('debug', message)
+    if (this.#level >= 3) {
+      this.#write('debug', message)
+    }
   }
 
   verbose(message: string) {
-    if (this.#level >= 4) this.#write('verbose', message)
+    if (this.#level >= 4) {
+      this.#write('verbose', message)
+    }
   }
 
   exception(e: unknown) {
     const message = e instanceof Error ? e.message : String(e)
     this.#write('error', message)
-    if (e instanceof Error && e.stack) this.#write('error', e.stack)
+    if (e instanceof Error && e.stack) {
+      this.#write('error', e.stack)
+    }
   }
 }

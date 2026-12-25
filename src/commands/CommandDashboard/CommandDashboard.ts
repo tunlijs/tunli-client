@@ -18,7 +18,9 @@ export const createCommandDashboard = (ctx: Context, _program: Command) => {
       }
 
       const listResult = await daemonClient().send({type: 'list'})
-      if (listResult.type !== 'list') return ctx.exit(1)
+      if (listResult.type !== 'list') {
+        return ctx.exit(1)
+      }
 
       if (listResult.tunnels.length === 0) {
         ctx.stdErr(ERROR_MESSAGES.NO_ACTIVE_TUNNELS)
@@ -32,7 +34,9 @@ export const createCommandDashboard = (ctx: Context, _program: Command) => {
           profileName = listResult.tunnels[0]!.profileName
         } else {
           const picked = await pickTunnel(listResult.tunnels)
-          if (!picked) return ctx.exit(0)
+          if (!picked) {
+            return ctx.exit(0)
+          }
           profileName = picked.profileName
         }
       }
@@ -83,10 +87,18 @@ export const createCommandDashboard = (ctx: Context, _program: Command) => {
 
         rerenderDashboard?.(buildMockConfig(newTunnel), newEmitter, allTunnels)
 
-        if (newResult?.status === 'connected') newEmitter.emit('connect')
-        if (newResult?.status === 'disconnected') newEmitter.emit('disconnect', 'io client disconnect')
-        if (newResult?.lastLatency !== undefined) newEmitter.emit('latency', newResult.lastLatency)
-        if (newResult?.requestCount) newEmitter.emit('request-count', newResult.requestCount)
+        if (newResult?.status === 'connected') {
+          newEmitter.emit('connect')
+        }
+        if (newResult?.status === 'disconnected') {
+          newEmitter.emit('disconnect', 'io client disconnect')
+        }
+        if (newResult?.lastLatency !== undefined) {
+          newEmitter.emit('latency', newResult.lastLatency)
+        }
+        if (newResult?.requestCount) {
+          newEmitter.emit('request-count', newResult.requestCount)
+        }
       }
 
       const appEmitter = new AppEventEmitter()
@@ -101,9 +113,17 @@ export const createCommandDashboard = (ctx: Context, _program: Command) => {
       const {rerender} = initDashboard(buildMockConfig(tunnelInfo), appEmitter, listResult.tunnels, onSwitchTunnel)
       rerenderDashboard = rerender
 
-      if (attachResult?.status === 'connected') appEmitter.emit('connect')
-      if (attachResult?.status === 'disconnected') appEmitter.emit('disconnect', 'io client disconnect')
-      if (attachResult?.lastLatency !== undefined) appEmitter.emit('latency', attachResult.lastLatency)
-      if (attachResult?.requestCount) appEmitter.emit('request-count', attachResult.requestCount)
+      if (attachResult?.status === 'connected') {
+        appEmitter.emit('connect')
+      }
+      if (attachResult?.status === 'disconnected') {
+        appEmitter.emit('disconnect', 'io client disconnect')
+      }
+      if (attachResult?.lastLatency !== undefined) {
+        appEmitter.emit('latency', attachResult.lastLatency)
+      }
+      if (attachResult?.requestCount) {
+        appEmitter.emit('request-count', attachResult.requestCount)
+      }
     })
 }

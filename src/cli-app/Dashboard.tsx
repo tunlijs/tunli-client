@@ -49,7 +49,9 @@ const QRModal = ({text, onClose}: { text: string, onClose: () => void }) => {
   const {stdout} = useStdout()
 
   useInput((input, key) => {
-    if (key.escape || input === 'q') onClose()
+    if (key.escape || input === 'q') {
+      onClose()
+    }
   })
 
   return (
@@ -76,11 +78,17 @@ const TunnelSwitcherModal = ({tunnels, current, onSelect, onClose}: {
       onClose();
       return
     }
-    if (key.upArrow) setIndex(i => Math.max(0, i - 1))
-    if (key.downArrow) setIndex(i => Math.min(tunnels.length - 1, i + 1))
+    if (key.upArrow) {
+      setIndex(i => Math.max(0, i - 1))
+    }
+    if (key.downArrow) {
+      setIndex(i => Math.min(tunnels.length - 1, i + 1))
+    }
     if (key.return) {
       const t = tunnels[index]
-      if (t && t.profileName !== current) onSelect(t)
+      if (t && t.profileName !== current) {
+        onSelect(t)
+      }
       onClose()
     }
   })
@@ -120,8 +128,12 @@ const DetailModal = ({entry, onClose, onReplay, replayState}: {
   const {stdout} = useStdout()
 
   useInput((input, key) => {
-    if (key.escape || input === 'q') onClose()
-    if (input === 'r' && entry.replayable) onReplay(entry.req.requestId)
+    if (key.escape || input === 'q') {
+      onClose()
+    }
+    if (input === 'r' && entry.replayable) {
+      onReplay(entry.req.requestId)
+    }
   })
 
   const reqHeaders = Object.entries(entry.req.headers)
@@ -264,9 +276,15 @@ const DashboardApp = ({config, appEventEmitter, allTunnels, onSwitchTunnel}: Das
         const runtimeMs = startTime !== undefined ? now - startTime : undefined
 
         let rspMsg = `${res.statusCode} ${res.statusMessage}`
-        if (res.statusCode >= 500) rspMsg = chalk.red(rspMsg)
-        else if (res.statusCode >= 400) rspMsg = chalk.blueBright(rspMsg)
-        else rspMsg = chalk.green(rspMsg)
+        if (res.statusCode >= 500) {
+          rspMsg = chalk.red(rspMsg)
+        }
+        else if (res.statusCode >= 400) {
+          rspMsg = chalk.blueBright(rspMsg)
+        }
+        else {
+          rspMsg = chalk.green(rspMsg)
+        }
         rspMsg = chalk.bold(rspMsg)
 
         let runtime: string | undefined
@@ -315,7 +333,9 @@ const DashboardApp = ({config, appEventEmitter, allTunnels, onSwitchTunnel}: Das
       .on('latency', (ms) => setLatency(ms))
       .on('request-count', (count) => setRequestCount(count))
     return () => {
-      if (batchTimerRef.current !== null) clearTimeout(batchTimerRef.current)
+      if (batchTimerRef.current !== null) {
+        clearTimeout(batchTimerRef.current)
+      }
     }
   }, [])
 
@@ -352,7 +372,9 @@ const DashboardApp = ({config, appEventEmitter, allTunnels, onSwitchTunnel}: Das
     }
     if (key.ctrl && input === 'q') {
       QRCode.toString(config.proxy.proxyURL, {type: 'terminal'}, (err, url) => {
-        if (!err) setQrText(url)
+        if (!err) {
+          setQrText(url)
+        }
       })
     }
     if (key.ctrl && input === 'p') {
@@ -405,7 +427,9 @@ const DashboardApp = ({config, appEventEmitter, allTunnels, onSwitchTunnel}: Das
     if (key.return && cursorIndex !== null) {
       const displayed = [...accessLogRef.current].reverse()
       const entry = displayed[cursorIndex]
-      if (entry) setDetailEntry(entry)
+      if (entry) {
+        setDetailEntry(entry)
+      }
     }
   }, {isActive: qrText === null && detailEntry === null && !switcherOpen})
 
@@ -441,11 +465,21 @@ const DashboardApp = ({config, appEventEmitter, allTunnels, onSwitchTunnel}: Das
   //           + 1 (empty) + Latency + Forwarding + Connections
   //           + 1 (empty) + 1 (HTTP Requests header) + 1 (separator)
   let fixedRows = 13
-  if (packageJson) fixedRows++
-  if (availableUpdate) fixedRows++
-  if (allowedCidr ?? deniedCidr) fixedRows += 2  // empty separator + Blocked row
-  if (allowedCidr) fixedRows++
-  if (deniedCidr) fixedRows++
+  if (packageJson) {
+    fixedRows++
+  }
+  if (availableUpdate) {
+    fixedRows++
+  }
+  if (allowedCidr ?? deniedCidr) {
+    fixedRows += 2
+  }  // empty separator + Blocked row
+  if (allowedCidr) {
+    fixedRows++
+  }
+  if (deniedCidr) {
+    fixedRows++
+  }
   const maxLogEntries = Math.max(1, stdout.rows - fixedRows)
   const displayedLog = [...accessLog].reverse().slice(0, maxLogEntries)
   const statusColWidth = Math.max(20, ...accessLog.map(e => stripAnsi(e.status).length + 3))

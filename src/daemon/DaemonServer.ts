@@ -218,7 +218,9 @@ export class DaemonServer {
     type: 'list-requests'
   }>, socket: SocketWrapper<DaemonResponse>): void {
     const buf = this.#replayBuffers.get(req.profileName)
-    if (!buf) return socket.write({type: 'request-list', requests: []})
+    if (!buf) {
+      return socket.write({type: 'request-list', requests: []})
+    }
     socket.write({type: 'request-list', requests: buf.getAll(req.limit)})
   }
 
@@ -259,7 +261,9 @@ export class DaemonServer {
           res.on('error', reject)
         })
         localReq.on('error', reject)
-        if (stored.body) localReq.write(stored.body)
+        if (stored.body) {
+          localReq.write(stored.body)
+        }
         localReq.end()
       })
       const replayId = `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
@@ -285,7 +289,9 @@ export class DaemonServer {
       const data: Record<string, StoredRequestMeta[]> = {}
       for (const [profile, buf] of this.#replayBuffers) {
         const meta = buf.toMeta()
-        if (meta.length > 0) data[profile] = meta
+        if (meta.length > 0) {
+          data[profile] = meta
+        }
       }
       writeFileSync(REPLAY_META_FILEPATH, JSON.stringify(data))
     } catch { /* best-effort */

@@ -7,14 +7,22 @@ const TunnelPickerApp = ({tunnels, onSelect}: {tunnels: TunnelInfo[]; onSelect: 
   const [index, setIndex] = useState(0)
 
   useInput((_, key) => {
-    if (key.upArrow) setIndex(i => Math.max(0, i - 1))
-    if (key.downArrow) setIndex(i => Math.min(tunnels.length - 1, i + 1))
+    if (key.upArrow) {
+      setIndex(i => Math.max(0, i - 1))
+    }
+    if (key.downArrow) {
+      setIndex(i => Math.min(tunnels.length - 1, i + 1))
+    }
     if (key.return) {
       const selected = tunnels[index]
-      if (selected) onSelect(selected)
+      if (selected) {
+        onSelect(selected)
+      }
       exit()
     }
-    if (key.escape) exit()
+    if (key.escape) {
+      exit()
+    }
   })
 
   return (

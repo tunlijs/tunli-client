@@ -11,8 +11,12 @@ const createGetSubCommand = (
 ): Command => new Command(name).description(description).
 action(({options}: ParseResult<UnknownRecord, SharedOptions>) => {
   const config = resolveConfig(ctx, options)
-  if (name === 'host') ctx.stdOut(config.getHost() ?? '-')
-  if (name === 'port') ctx.stdOut((config.getPort() ?? '-').toString())
+  if (name === 'host') {
+    ctx.stdOut(config.getHost() ?? '-')
+  }
+  if (name === 'port') {
+    ctx.stdOut((config.getPort() ?? '-').toString())
+  }
 })
 
 const configGetCommand = (ctx: Context) => {

@@ -88,12 +88,16 @@ export const createShareClient = (
 
       client.on('data', (chunk: Buffer) => {
         logger.debug(`[ShareClient] → relay: ${chunk.length} bytes (sessionId=${sessionId})`)
-        if (sessionId) socket.emit('share-data', {sessionId, data: chunk})
+        if (sessionId) {
+          socket.emit('share-data', {sessionId, data: chunk})
+        }
       })
 
       const closeClient = (reason: string) => {
         logger.debug(`[ShareClient] session close — initiator: local (${reason}), emitting share-end sessionId=${sessionId}`)
-        if (sessionId) socket.emit('share-end', {sessionId})
+        if (sessionId) {
+          socket.emit('share-end', {sessionId})
+        }
         activeTcpClient = null
         sessionId = null
         logger.debug(`[ShareClient] re-registering with relay after session end`)

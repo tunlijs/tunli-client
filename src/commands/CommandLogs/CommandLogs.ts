@@ -17,7 +17,9 @@ export const createCommandLogs = (ctx: Context, _program: Command) => {
       }
 
       const listResult = await daemonClient().send({type: 'list'})
-      if (listResult.type !== 'list') return ctx.exit(1)
+      if (listResult.type !== 'list') {
+        return ctx.exit(1)
+      }
 
       const profileName = (args.profile as string | undefined) ?? listResult.tunnels[0]?.profileName
       if (!profileName) {
@@ -32,7 +34,9 @@ export const createCommandLogs = (ctx: Context, _program: Command) => {
         ctx.exit(1)
       })
 
-      if (status?.status === 'connected') appEmitter.emit('connect')
+      if (status?.status === 'connected') {
+        appEmitter.emit('connect')
+      }
       initLiveLog(undefined as never, appEmitter)
     })
 }

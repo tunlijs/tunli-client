@@ -111,7 +111,9 @@ const extractOptions = (
         if (def.argument) {
           if (def.many) {
             const raw = args[++i]
-            if (raw === undefined) throw new Error(`Option --${def.name} requires a value`)
+            if (raw === undefined) {
+              throw new Error(`Option --${def.name} requires a value`)
+            }
             const prev = Array.isArray(parsedOptions[key]) ? (parsedOptions[key] as unknown[]) : []
             try {
               parsedOptions[key] = [...prev, def.parse ? def.parse(raw) : raw]
@@ -120,7 +122,9 @@ const extractOptions = (
             }
           } else {
             const raw = args[++i]
-            if (raw === undefined) throw new Error(`Option --${def.name} requires a value`)
+            if (raw === undefined) {
+              throw new Error(`Option --${def.name} requires a value`)
+            }
             try {
               parsedOptions[key] = def.parse ? def.parse(raw) : raw
             } catch (e) {
@@ -143,7 +147,9 @@ const extractOptions = (
         const key = def.key ?? def.name
         if (def.argument) {
           const raw = args[++i]
-          if (raw === undefined) throw new Error(`Option -${short} requires a value`)
+          if (raw === undefined) {
+            throw new Error(`Option -${short} requires a value`)
+          }
           try {
             if (def.many) {
               const prev = Array.isArray(parsedOptions[key]) ? (parsedOptions[key] as unknown[]) : []
@@ -256,11 +262,15 @@ const parseNode = (
       let remainingArgs = rest
       if (subCommand.aliasPrefix && first.startsWith(subCommand.aliasPrefix)) {
         const value = first.slice(subCommand.aliasPrefix.length)
-        if (value) remainingArgs = [value, ...rest]
+        if (value) {
+          remainingArgs = [value, ...rest]
+        }
       }
 
       // Re-inject --help so the child can detect it at its own level
-      if (parsedOptions['help']) remainingArgs = [...remainingArgs, '--help']
+      if (parsedOptions['help']) {
+        remainingArgs = [...remainingArgs, '--help']
+      }
 
       const child = parseNode(remainingArgs, subCommand, optionMap, [...commandPath, subCommand.name])
       return {
@@ -275,7 +285,9 @@ const parseNode = (
     )
     if (defaultChild) {
       let remainingArgs = positional
-      if (parsedOptions['help']) remainingArgs = [...remainingArgs, '--help']
+      if (parsedOptions['help']) {
+        remainingArgs = [...remainingArgs, '--help']
+      }
       const child = parseNode(remainingArgs, defaultChild, optionMap, [...commandPath, defaultChild.name])
       return {...child, options: {...parsedOptions, ...child.options}}
     }
@@ -315,7 +327,9 @@ const parseNode = (
 
   // Leaf-level: reject unrecognized options that were deferred
   const unknown = positional.find(p => p.startsWith('-'))
-  if (unknown) throw new ParseError(`Unknown option: ${unknown}`, commandPath)
+  if (unknown) {
+    throw new ParseError(`Unknown option: ${unknown}`, commandPath)
+  }
 
   // No subcommand matched → parse positional as arguments
   const argDefs = (node.children ?? []).filter((c): c is ArgumentDef => c.type === 'argument')

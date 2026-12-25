@@ -3,7 +3,9 @@
 // output is itself a listener on 'warning'; adding our own handler alone does not suppress it.
 process.removeAllListeners('warning')
 process.on('warning', (w: Error & { code?: string }) => {
-  if (w.code !== 'DEP0169') process.stderr.write(`Warning: ${w.message}\n`)
+  if (w.code !== 'DEP0169') {
+    process.stderr.write(`Warning: ${w.message}\n`)
+  }
 })
 
 import {createComputedLogger} from "./logger/ComputedLogger.js";

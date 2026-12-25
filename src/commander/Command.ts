@@ -82,7 +82,9 @@ export class Command {
   addCommand(cmd: Command, options?: { isDefault?: boolean }): this {
     this.#children.set(cmd.#name, cmd)
     for (const alias of cmd.#aliases) this.#children.set(alias, cmd)
-    if (options?.isDefault) this.#defaultChild = cmd
+    if (options?.isDefault) {
+      this.#defaultChild = cmd
+    }
     return this
   }
 
@@ -139,7 +141,9 @@ export class Command {
       if (seen.has(cmd)) continue
       seen.add(cmd)
       const childDef = cmd.#toNode()
-      if (cmd === this.#defaultChild) childDef.isDefault = true
+      if (cmd === this.#defaultChild) {
+        childDef.isDefault = true
+      }
       children.push(childDef)
     }
 

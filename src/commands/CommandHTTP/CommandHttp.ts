@@ -42,12 +42,18 @@ export const createCommandHttp = (ctx: Context, _program: Command, protocol: Pro
     }, 'save')
 
     config.update({protocol, host, port})
-    if (opts.allowCidr?.length) config.allowCidr = [...(config.allowCidr ?? []), ...opts.allowCidr.map(ip => ip.network().toString())]
-    if (opts.denyCidr?.length) config.denyCidr = [...(config.denyCidr ?? []), ...opts.denyCidr.map(ip => ip.network().toString())]
+    if (opts.allowCidr?.length) {
+      config.allowCidr = [...(config.allowCidr ?? []), ...opts.allowCidr.map(ip => ip.network().toString())]
+    }
+    if (opts.denyCidr?.length) {
+      config.denyCidr = [...(config.denyCidr ?? []), ...opts.denyCidr.map(ip => ip.network().toString())]
+    }
 
     const validated = await validateProfileConfig(ctx, config)
 
-    if (opts.save) config.save()
+    if (opts.save) {
+      config.save()
+    }
 
     if (opts.foreground || opts.dashboard || opts.logs) {
       const appEmitter = new AppEventEmitter()
