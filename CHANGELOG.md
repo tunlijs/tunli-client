@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.1] - 2026-12-28
+
+### fix: release binary crashes while reporting an error
+- esbuild resolved `#…` imports to `src/`, so the logger and the daemon client were bundled twice and errors ended in `Cannot read properties of undefined`. Both build scripts now resolve them to `dist/` and fail if sources end up in a bundle
+- `tunli update` says that the binary is not available yet instead of `Download failed: 404`
+
 ## [0.11.0] - 2026-12-28
 
 ### feat: `tunli receive` works with `curl`

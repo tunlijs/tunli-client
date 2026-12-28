@@ -17,6 +17,8 @@ npx esbuild dist/sea-main.js \
   --platform=node \
   --format=esm \
   --outfile=dist/tunli-main-bundle.js \
+  --metafile=dist/tunli-main-bundle.meta.json \
+  --tsconfig-raw='{}' \
   --minify \
   --external:react-devtools-core \
   --external:fsevents \
@@ -24,6 +26,12 @@ npx esbuild dist/sea-main.js \
   --define:__APP_VERSION__="\"$APP_VERSION\"" \
   --banner:js="import { createRequire } from 'module'; const require = createRequire(import.meta.url);" \
   --alias:react-devtools-core=node:buffer
+
+# "#..." imports must resolve to dist/ like the relative ones, or modules end up in the bundle twice
+if grep -q '"src/' dist/tunli-main-bundle.meta.json; then
+  echo "✗ the bundle contains sources from src/" >&2
+  exit 1
+fi
 
 # fail the build if a compile-time constant was left undefined (crashes the binary at startup)
 if grep -q '__APP_VERSION__' dist/tunli-main-bundle.js; then

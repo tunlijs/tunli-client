@@ -32,6 +32,10 @@ export const downloadBinaryUpdate = async (onComplete: (result: UpdateResult) =>
   try {
     onComplete({status: 'progress', message: 'Downloading...'})
     const response = await fetch(url)
+    // a new release is announced before its binaries have been built
+    if (response.status === 404) {
+      throw new Error('The binary for this release is not available yet, please try again in a few minutes')
+    }
     if (!response.ok || !response.body) {
       throw new Error(`Download failed: ${response.status}`)
     }
