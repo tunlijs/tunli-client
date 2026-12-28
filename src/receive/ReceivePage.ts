@@ -3,7 +3,7 @@ export const renderReceivePage = (once: boolean, maxBytes: number): string => `<
 <title>Send files · tunli</title><style>
 :root{font-family:system-ui,-apple-system,sans-serif;color-scheme:light dark}
 body{box-sizing:border-box;max-width:680px;min-height:100vh;margin:0 auto;padding:6vh 32px}
-h1{font-size:2rem}p{line-height:1.5;color:#666}
+h1{font-size:2rem}h2{font-size:1.1rem;margin-top:40px}pre{border:1px solid #8885;border-radius:10px;padding:14px;white-space:pre-wrap;word-break:break-all}p{line-height:1.5;color:#666}
 .picker{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.picker span{color:#666}
 #drop-frame{position:fixed;inset:12px;z-index:0;box-sizing:border-box;border:2px dashed rgba(83,124,255,.55);border-radius:18px;pointer-events:none;transition:border-color .15s,background .15s}
 body.dragging #drop-frame{border:3px dashed #537cff;background:rgba(83,124,255,.09)}
@@ -16,11 +16,14 @@ li{border:1px solid #8885;border-radius:10px;padding:14px;margin:12px 0}.top{dis
 @media(max-width:600px){body{padding:6vh 26px}#drop-frame{inset:6px;border-radius:12px}}
 </style></head><body><div id="drop-frame" aria-hidden="true"></div><div id="drop-overlay" aria-hidden="true"><span class="icon">↑</span><span>Drop to upload</span></div><h1>Send files</h1><p>Send files to this tunli receiver. Files are transferred in 4 MB chunks and can resume after an interrupted connection. ${once ? 'This link accepts one file.' : 'Choose files again after reloading this page to resume them.'} Maximum file size: ${Math.floor(maxBytes / 1024 / 1024)} MB.</p>
 <div class="picker"><button id="drop" type="button">Choose files</button><span>or drop files anywhere on this page</span></div><input id="files" type="file" ${once ? '' : 'multiple'}><ul id="list"></ul><p id="status" aria-live="polite"></p>
+<h2>Or use the terminal</h2><pre id="curl"></pre>
 <script>
 'use strict';
 const base=location.pathname.replace(/\\/?$/,'/'),once=${once},maxBytes=${maxBytes};
 const drop=document.getElementById('drop'),input=document.getElementById('files'),list=document.getElementById('list'),status=document.getElementById('status');
 const jobs=[];let running=0;
+const endpoint=location.origin+base;
+document.getElementById('curl').textContent=['# send a file','curl -T report.pdf '+endpoint,'','# post data','curl --json \\'{"hello":"world"}\\' '+endpoint.slice(0,-1)].join('\\n');
 const storageKey=file=>'tunli-receive:'+base+':'+file.name+':'+file.size+':'+file.lastModified;
 const savedId=file=>{try{return localStorage.getItem(storageKey(file))}catch{return null}};
 const remember=(file,id)=>{try{localStorage.setItem(storageKey(file),id)}catch{}};

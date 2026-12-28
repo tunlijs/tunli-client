@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0] - 2026-12-28
+
+### feat: `tunli receive` works with `curl`
+- A file or data can be sent in a single `PUT` or `POST` request to the upload URL
+- `--stdout` prints received data instead of saving it
+- The terminal shows incoming uploads, their progress and aborts; the upload page shows `curl` examples
+
 ## [0.10.1] - 2026-12-26
 
 ### security: update dependencies

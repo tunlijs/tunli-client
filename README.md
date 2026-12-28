@@ -94,7 +94,17 @@ tunli receive                           # receive into the current directory
 tunli receive ~/uploads
 tunli receive ~/uploads --once          # stop after one successful upload
 tunli receive ~/uploads --max-size 4096 # allow files up to 4096 MB
+tunli receive --stdout | jq             # print received data instead of saving it
 ```
+
+The same URL accepts a single request, for example from `curl`:
+
+```bash
+curl -T report.pdf https://abc.tunli.app/receive/…/             # saved as report.pdf (mind the trailing slash)
+curl --json '{"status":"ok"}' https://abc.tunli.app/receive/…   # saved as data-<date>-<time>.json
+```
+
+Such an upload is not chunked, so it cannot resume after an interruption. Multipart forms (`curl -F`) are not parsed. With `--stdout` nothing is kept: every upload is printed to stdout once it has arrived completely, status messages go to stderr, a terminal gets the data without control characters, and text and JSON (`.txt`, `.json`) always end with a line break.
 
 The URL contains a random secret path. The browser sends files in 4 MB chunks, verifies each chunk, and can retry or resume an interrupted upload. Pause, resume, and cancel are available per file; after a page reload, select the same file again to resume it while the receiver is still running. Partially uploaded files stay hidden until completion. Files with an existing name get a numbered suffix instead of overwriting the original. The default maximum size is 10240 MB per file. The relay forwards uploads to this machine; it does not store them.
 

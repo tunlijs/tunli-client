@@ -1,13 +1,18 @@
+import {createReadStream} from 'node:fs'
+import {unlink} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import {Argument, Command, Option, type ParseResult} from '#commander/index'
 import type {Context} from '#types/types'
 import {openForegroundTunnel, publicURL} from '#proxy/openForegroundTunnel'
 import {startReceiveServer} from '#receive/ReceiveServer'
+import {createTempDirectory} from '#utils/tempFunctions'
+import {printToStdout} from '#receive/printToStdout'
 
 export const createCommandReceive = (ctx: Context, _program: Command) => {
   const cmd = new Command('receive')
-    .description('Receive files through a temporary browser upload page')
+    .description('Receive files and data through a temporary upload URL (browser, curl, tunli send)')
     .addArgument(new Argument('directory', 'Directory in which to save uploads (default: current directory)').default('.'))
+    .addOption(new Option('stdout', 'Print received data to stdout instead of saving it'))
     .addOption(new Option('once', 'Stop after one successful upload'))
     .addOption(new Option('max-size', 'Maximum size per file in MB (default: 10240)').argument('MB').parse(value => {
       const mb = Number(value)
@@ -23,32 +28,84 @@ export const createCommandReceive = (ctx: Context, _program: Command) => {
   cmd.addExample('receive ~/uploads --once', 'Stop after one successful upload')
   cmd.addExample('receive ~/uploads --max-size 4096', 'Allow files up to 4096 MB')
 
+  cmd.addExample('receive --stdout | jq', 'Print posted data instead of saving it')
+
   cmd.action(async ({args, options}: ParseResult) => {
-    const directory = resolve(args.directory as string)
+    const toStdout = options.stdout === true
+    if (toStdout && args.directory !== '.') {
+      ctx.stdErr('--stdout does not save anything, so it takes no directory')
+      process.exitCode = 1
+      return
+    }
+    // stdout belongs to the received data then
+    const info = toStdout ? ctx.stdErr : ctx.stdOut
     const once = options.once === true
     const maxBytes = ((options.maxSize as number | undefined) ?? 10240) * 1024 * 1024
     let stop: (() => Promise<void>) | undefined
+    let temp: Awaited<ReturnType<typeof createTempDirectory>> | undefined
+    const transfers = new Map<string, {name: string; size: number | undefined; shown: number}>()
+    let printing = Promise.resolve()
     try {
+      temp = toStdout ? await createTempDirectory('tunli-receive-') : undefined
+      const directory = temp?.path ?? resolve(args.directory as string)
       const receiver = await startReceiveServer(directory, {
         once,
         maxBytes,
-        onUpload: (name, bytes) => ctx.stdOut(`✓ Received ${name} (${bytes} bytes)`),
+        onStart: (id, name, size) => {
+          transfers.set(id, {name, size, shown: 0})
+          info(`↓ Receiving ${name}${size === undefined ? '' : ` (${size} bytes)`}`)
+        },
+        onProgress: (id, received) => {
+          const transfer = transfers.get(id)
+          if (!transfer?.size) return
+          const percent = Math.floor(received / transfer.size * 100)
+          if (percent >= transfer.shown + 10 && percent < 100) {
+            transfer.shown = percent
+            info(`  ${transfer.name}: ${percent}%`)
+          }
+        },
+        onAbort: (id, reason, final) => {
+          info(`✗ ${transfers.get(id)?.name ?? 'Upload'}: ${reason}`)
+          if (final) {
+            transfers.delete(id)
+          }
+        },
+        onReject: reason => info(`✗ Upload rejected: ${reason}`),
+        onUpload: async (name, bytes, file, id) => {
+          if (toStdout) {
+            // one after the other, so that parallel uploads do not get mixed up
+            const printed = printing.then(() => printToStdout(createReadStream(file), process.stdout, /\.(json|txt)$/i.test(name)))
+            printing = printed.catch(() => {})
+            await printed
+            await unlink(file).catch(() => {})
+          }
+          transfers.delete(id)
+          info(`✓ Received ${name} (${bytes} bytes)`)
+        },
         onOnceComplete: () => setTimeout(() => {void stop?.().then(() => process.exit(0))}, 2000),
       })
       let tunnel: Awaited<ReturnType<typeof openForegroundTunnel>> | undefined
       stop = async () => {
         tunnel?.disconnect()
         await receiver.close()
+        await temp?.cleanup()
       }
-      tunnel = await openForegroundTunnel(ctx, receiver.port)
+      // the reading end of a pipe went away, e.g. `| head`
+      if (toStdout) {
+        process.stdout.on('error', () => {void stop?.().then(() => process.exit(0))})
+      }
+      tunnel = await openForegroundTunnel({...ctx, stdOut: info}, receiver.port)
       const url = publicURL(tunnel.url, receiver.path)
-      ctx.stdOut(`✓ Receiving into ${directory}`)
-      ctx.stdOut(`✓ Upload URL: ${url}`)
-      ctx.stdOut('Waiting for uploads... (Ctrl+C to stop)')
+      info(toStdout ? '✓ Printing received data to stdout' : `✓ Receiving into ${directory}`)
+      info(`✓ Upload URL: ${url}`)
+      info(`  curl -T <file> ${url}/`)
+      info(`  curl --json '{"hello":"world"}' ${url}`)
+      info('Waiting for uploads... (Ctrl+C to stop)')
       process.once('SIGINT', () => {void stop?.().then(() => process.exit(0))})
       process.once('SIGTERM', () => {void stop?.().then(() => process.exit(0))})
     } catch (error) {
       await stop?.()
+      await temp?.cleanup()
       ctx.stdErr(`Could not start receiver: ${error instanceof Error ? error.message : String(error)}`)
       process.exitCode = 1
     }
