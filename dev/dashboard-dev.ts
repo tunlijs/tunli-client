@@ -1,9 +1,11 @@
 /**
  * Dev script: starts the dashboard with fake data for UI development.
- * Run with: tsc && node dist/dev/dashboard-dev.js
+ * Run with: npm run dev:dashboard
  */
 import {AppEventEmitter} from '#cli-app/AppEventEmitter'
 import {initDashboard} from '#cli-app/Dashboard'
+import type {ApiClient} from '#api-client/ApiClient'
+import type {TunnelInfo} from '#daemon/protocol'
 import type {ProfileConfig} from '#types/types'
 import type {IncomingHttpHeaders} from 'http'
 
@@ -12,22 +14,31 @@ const fakeConfig: ProfileConfig = {
   filepath: '~/.tunli/config.json',
   proxy: {
     proxyURL: 'https://dev-abc123.tunli.app',
-    connectionPoolSize: 3,
+    proxyIdent: 'dev-abc123',
   },
   target: {
+    protocol: 'http',
     host: 'localhost',
     port: 8080,
   },
-  server: {
-    apiBaseUrl: 'https://api.tunli.app',
-    socketBaseUrl: 'wss://relay.tunli.app',
+  serverConfig: {
+    url: 'https://api.tunli.app',
+    authToken: 'dev',
   },
+  // the dashboard never calls the API
+  apiClient: {} as ApiClient,
   allowedCidr: [],
   deniedCidr: [],
 }
 
+// a second tunnel, so that the switcher (Ctrl+T) can be tried
+const fakeTunnels: TunnelInfo[] = [
+  {profileName: 'dev', proxyURL: fakeConfig.proxy.proxyURL, target: 'localhost:8080', status: 'connected'},
+  {profileName: 'api', proxyURL: 'https://api-def456.tunli.app', target: 'localhost:3000', status: 'connected'},
+]
+
 const emitter = new AppEventEmitter()
-initDashboard(fakeConfig, emitter)
+initDashboard(fakeConfig, emitter, fakeTunnels, () => {})
 
 // Simulate connect after 800ms
 setTimeout(() => {
