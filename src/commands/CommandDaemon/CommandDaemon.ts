@@ -41,7 +41,7 @@ export const createCommandDaemon = (ctx: Context, _program: Command) => {
           const yes = await confirm(`${count} tunnel(s) are active and will be closed. Stop anyway? [y/N] `)
           if (!yes) return
         }
-        daemonClient().stop()
+        await daemonClient().stop()
         ctx.stdOut(count > 0 ? `Daemon stopped. ${count} tunnel(s) closed.` : 'Daemon stopped.')
       })
   )

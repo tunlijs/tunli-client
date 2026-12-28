@@ -158,7 +158,7 @@ export const findCommand = (
       (c): c is CommandDef => c.type === 'command' && (c.name === segment || c.alias === segment)
     )
     if (!next) {
-      return undefined
+      return
     }
     current = next
   }

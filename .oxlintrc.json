@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "options": {
+    "typeAware": true
+  },
+  "jsPlugins": [
+    "./lint/tunli.js"
+  ],
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "tunli/braces": "error",
+    "tunli/no-return-undefined": "error"
+  }
+}

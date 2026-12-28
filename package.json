@@ -17,7 +17,8 @@
     "test": "npm run build && node --test test/**",
     "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-exclude='test/**'",
     "test:coverage:c8": "npm run build && npx c8 node --test test/**",
-    "test:coverage:lcov": "npm run build && npx c8 --src src node --enable-source-maps --test"
+    "test:coverage:lcov": "npm run build && npx c8 --src src node --enable-source-maps --test",
+    "lint": "oxlint"
   },
   "keywords": [
     "tunnel",
@@ -54,6 +55,8 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "esbuild": "^0.28.2",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   },

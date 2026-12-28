@@ -38,7 +38,7 @@ export const createCommandUpdate = (ctx: Context, _program: Command) => {
       ctx.stdOut(`Updating to ${latest}...`)
 
       await new Promise<void>((resolve, reject) => {
-        downloadBinaryUpdate((result) => {
+        void downloadBinaryUpdate((result) => {
           if (result.status === 'progress') {
             ctx.stdOut(result.message)
           } else if (result.status === 'success') {

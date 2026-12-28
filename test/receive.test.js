@@ -271,7 +271,11 @@ test('a failed completion can be retried without a second copy, an aborted uploa
   let attempts = 0
   const receiver = await startReceiveServer(dir, {
     once: false, maxBytes: 1024, onOnceComplete() {},
-    onUpload() {if (++attempts === 1) throw new Error('not yet')},
+    onUpload() {
+      if (++attempts === 1) {
+        throw new Error('not yet')
+      }
+    },
     onAbort: (id, reason, final) => aborted.push({reason, final}),
   })
   const base = `http://127.0.0.1:${receiver.port}${receiver.path}/`

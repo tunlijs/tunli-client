@@ -13,7 +13,9 @@ import {
 
 const throws = (fn, msgPattern) => {
   assert.throws(fn, (e) => {
-    if (msgPattern) assert.match(e.message, msgPattern)
+    if (msgPattern) {
+      assert.match(e.message, msgPattern)
+    }
     return true
   })
 }
