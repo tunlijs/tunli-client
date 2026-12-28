@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react'
-import {Box, render, Text, useApp, useInput, useStdout} from 'ink'
+import {Box, render, Text, useApp, useInput, useWindowSize} from 'ink'
 import chalk from 'chalk'
 import QRCode from 'qrcode'
 import type {ProfileConfig} from '#types/types'
@@ -46,7 +46,7 @@ const InfoRow = ({label, value}: { label: string, value: string }) => (
 )
 
 const QRModal = ({text, onClose}: { text: string, onClose: () => void }) => {
-  const {stdout} = useStdout()
+  const {rows} = useWindowSize()
 
   useInput((input, key) => {
     if (key.escape || input === 'q') {
@@ -55,7 +55,7 @@ const QRModal = ({text, onClose}: { text: string, onClose: () => void }) => {
   })
 
   return (
-    <Box width="100%" height={stdout.rows} flexDirection="column" alignItems="center" justifyContent="center">
+    <Box width="100%" height={rows} flexDirection="column" alignItems="center" justifyContent="center">
       <Box flexDirection="column" borderStyle="round" borderColor="cyan" padding={1}>
         <Text dimColor>Press q or Escape to close</Text>
         <Text>{text}</Text>
@@ -70,7 +70,7 @@ const TunnelSwitcherModal = ({tunnels, current, onSelect, onClose}: {
   onSelect: (t: TunnelInfo) => void
   onClose: () => void
 }) => {
-  const {stdout} = useStdout()
+  const {rows} = useWindowSize()
   const [index, setIndex] = useState(() => Math.max(0, tunnels.findIndex(t => t.profileName === current)))
 
   useInput((input, key) => {
@@ -94,7 +94,7 @@ const TunnelSwitcherModal = ({tunnels, current, onSelect, onClose}: {
   })
 
   return (
-    <Box width="100%" height={stdout.rows} flexDirection="column" alignItems="center" justifyContent="center">
+    <Box width="100%" height={rows} flexDirection="column" alignItems="center" justifyContent="center">
       <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={2} paddingY={1} minWidth={50}>
         <Box justifyContent="space-between">
           <Text bold>Switch Tunnel</Text>
@@ -125,7 +125,7 @@ const DetailModal = ({entry, onClose, onReplay, replayState}: {
     error?: string
   } | null
 }) => {
-  const {stdout} = useStdout()
+  const {columns, rows} = useWindowSize()
 
   useInput((input, key) => {
     if (key.escape || input === 'q') {
@@ -140,9 +140,9 @@ const DetailModal = ({entry, onClose, onReplay, replayState}: {
   const resHeaders = Object.entries(entry.res.headers)
 
   return (
-    <Box width="100%" height={stdout.rows} flexDirection="column" alignItems="center" justifyContent="center">
+    <Box width="100%" height={rows} flexDirection="column" alignItems="center" justifyContent="center">
       <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={2} paddingY={1}
-           width={Math.min(stdout.columns - 4, 100)}>
+           width={Math.min(columns - 4, 100)}>
         <Box justifyContent="space-between">
           <Text bold>{entry.method} {entry.path}</Text>
           <Text dimColor>q / Esc to close</Text>
@@ -205,7 +205,7 @@ type DashboardAppProps = {
 
 const DashboardApp = ({config, appEventEmitter, allTunnels, onSwitchTunnel}: DashboardAppProps) => {
   const {exit} = useApp()
-  const {stdout} = useStdout()
+  const {columns, rows} = useWindowSize()
   const packageJson = readPackageJson()
 
   const [spinning, setSpinning] = useState(true)
@@ -480,17 +480,17 @@ const DashboardApp = ({config, appEventEmitter, allTunnels, onSwitchTunnel}: Das
   if (deniedCidr) {
     fixedRows++
   }
-  const maxLogEntries = Math.max(1, stdout.rows - fixedRows)
+  const maxLogEntries = Math.max(1, rows - fixedRows)
   const displayedLog = [...accessLog].reverse().slice(0, maxLogEntries)
   const statusColWidth = Math.max(20, ...accessLog.map(e => stripAnsi(e.status).length + 3))
-  const availableForPath = stdout.columns - 2 - 8 - statusColWidth - 12
+  const availableForPath = columns - 2 - 8 - statusColWidth - 12
   const pathColWidth = Math.min(
     Math.max(20, availableForPath),
     Math.max(40, ...accessLog.map(e => e.path.length + 3)),
   )
 
   return (
-    <Box flexDirection="column" height={stdout.rows}>
+    <Box flexDirection="column" height={rows}>
       <Box flexShrink={0} flexDirection="column">
         <Box width="100%" justifyContent="space-between">
           <Box>
@@ -524,7 +524,7 @@ const DashboardApp = ({config, appEventEmitter, allTunnels, onSwitchTunnel}: Das
           {paused ?
             <Text>{chalk.yellow('PAUSED')} {pendingLog.current.length > 0 ? chalk.dim(`+${pendingLog.current.length}`) : ''}</Text> : null}
         </Box>
-        <Text>{'─'.repeat(stdout.columns)}</Text>
+        <Text>{'─'.repeat(columns)}</Text>
       </Box>
       <Box key={logGeneration} flexDirection="column">
         {displayedLog.map((entry, i) => {
