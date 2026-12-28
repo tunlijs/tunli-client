@@ -118,7 +118,7 @@ const extractOptions = (
             try {
               parsedOptions[key] = [...prev, def.parse ? def.parse(raw) : raw]
             } catch (e) {
-              throw new Error(`Invalid value for --${def.name}: ${e instanceof Error ? e.message : e}`)
+              throw new Error(`Invalid value for --${def.name}: ${e instanceof Error ? e.message : String(e)}`)
             }
           } else {
             const raw = args[++i]
@@ -128,7 +128,7 @@ const extractOptions = (
             try {
               parsedOptions[key] = def.parse ? def.parse(raw) : raw
             } catch (e) {
-              throw new Error(`Invalid value for --${def.name}: ${e instanceof Error ? e.message : e}`)
+              throw new Error(`Invalid value for --${def.name}: ${e instanceof Error ? e.message : String(e)}`)
             }
           }
         } else {
@@ -158,7 +158,7 @@ const extractOptions = (
               parsedOptions[key] = def.parse ? def.parse(raw) : raw
             }
           } catch (e) {
-            throw new Error(`Invalid value for -${short}: ${e instanceof Error ? e.message : e}`)
+            throw new Error(`Invalid value for -${short}: ${e instanceof Error ? e.message : String(e)}`)
           }
         } else {
           parsedOptions[key] = true
@@ -195,7 +195,7 @@ const parseArguments = (
           ? values.map(v => def.parse!(v, context))
           : values
       } catch (e) {
-        throw new Error(`Invalid argument <${def.name}>: ${e instanceof Error ? e.message : e}`)
+        throw new Error(`Invalid argument <${def.name}>: ${e instanceof Error ? e.message : String(e)}`)
       }
       break
     } else if (pos < positional.length) {
@@ -203,13 +203,13 @@ const parseArguments = (
       try {
         result[def.name] = def.parse ? def.parse(raw, context) : raw
       } catch (e) {
-        throw new Error(`Invalid argument <${def.name}>: ${e instanceof Error ? e.message : e}`)
+        throw new Error(`Invalid argument <${def.name}>: ${e instanceof Error ? e.message : String(e)}`)
       }
     } else if (def.defaultValue !== undefined) {
       try {
         result[def.name] = def.parse ? def.parse(def.defaultValue as string, context) : def.defaultValue
       } catch (e) {
-        throw new Error(`Invalid default for <${def.name}>: ${e instanceof Error ? e.message : e}`)
+        throw new Error(`Invalid default for <${def.name}>: ${e instanceof Error ? e.message : String(e)}`)
       }
     } else if (def.required) {
       throw new Error(`Missing required argument: <${def.name}>`)

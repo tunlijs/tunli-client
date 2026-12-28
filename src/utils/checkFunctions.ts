@@ -35,17 +35,11 @@ export const checkInt = (value: unknown, errorMessage = 'Value must be an intege
     return value
   }
 
-  if (value == null) {
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) {
     throw new InvalidArgumentError(errorMessage);
   }
 
-  const stringValue = value.toString()
-
-  if (!/^\d+$/.test(stringValue)) {
-    throw new InvalidArgumentError(errorMessage);
-  }
-
-  return parseInt(stringValue)
+  return parseInt(value)
 }
 
 /**
@@ -57,7 +51,7 @@ export const checkInt = (value: unknown, errorMessage = 'Value must be an intege
 export const checkUrl = (value: string) => {
   try {
     return new URL(value).toString()
-  } catch (e) {
+  } catch {
     throw new InvalidArgumentError('Invalid URL')
   }
 }

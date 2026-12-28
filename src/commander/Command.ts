@@ -112,7 +112,6 @@ export class Command {
   // ─── Builder → CommandDef ─────────────────────────────────────────────────
 
   #toNode(): CommandDef {
-    const self = this
     const children: Node[] = []
 
     children.push(...this.#directOpts)
@@ -128,7 +127,7 @@ export class Command {
         // Wrap parse so opts() works inside validators via #parsedOpts side-effect
         ...(spec.parse && {
           parse: (value: string, result: ParseResult) => {
-            self.#parsedOpts = result.options as Record<string, unknown>
+            this.#parsedOpts = result.options as Record<string, unknown>
             return (spec.parse as ParseFn)(value)
           }
         }),
@@ -166,7 +165,7 @@ export class Command {
     try {
       result = parse(argv, rootDef)
     } catch (e) {
-      process.stderr.write(`Error: ${e instanceof Error ? e.message : e}\n`)
+      process.stderr.write(`Error: ${e instanceof Error ? e.message : String(e)}\n`)
       const hint = e instanceof ParseError ? e.commandPath.join(' ') : 'tunli'
       process.stderr.write(`Run '${hint} --help' for usage information.\n`)
       process.exit(1)

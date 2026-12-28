@@ -73,7 +73,7 @@ export const createCommandServe = (ctx: Context, _program: Command) => {
       if (collected.skipped) {
         ctx.stdOut(`  ${collected.skipped} hidden files or links left out`)
       }
-      ctx.stdOut(`✓ URL: ${url}`)
+      ctx.stdOut(`✓ URL: ${url.href}`)
       if (collected.files.length === 1) {
         ctx.stdOut(`✓ curl -o ${shellQuote(basename(first!.name))} ${shellQuote(String(url))}`)
       }

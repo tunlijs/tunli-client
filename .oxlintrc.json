@@ -7,6 +7,7 @@
     "./lint/tunli.js"
   ],
   "rules": {
+    "eslint/no-control-regex": "off",
     "typescript/no-floating-promises": "error",
     "tunli/braces": "error",
     "tunli/no-return-undefined": "error"

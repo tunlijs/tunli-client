@@ -46,7 +46,7 @@ export const createCommandSecret = (ctx: Context, _program: Command) => {
       tunnel = await openForegroundTunnel(ctx, receiver.port)
       const url = publicURL(tunnel.url, receiver.path)
       url.hash = receiver.key
-      ctx.stdOut(`✓ Secret URL: ${url}`)
+      ctx.stdOut(`✓ Secret URL: ${url.href}`)
       ctx.stdOut('Valid once, for 1 hour. Waiting... (Ctrl+C to stop)')
       if (!received) {
         expiry = setTimeout(() => {

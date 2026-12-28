@@ -88,7 +88,7 @@ test('once permits a cancelled session to be replaced and closes after completio
   try {
     assert.equal((await create(base, 'large', 5)).status, 413)
     const contenders = await Promise.all([create(base, 'cancelled', 3), create(base, 'other', 3)])
-    assert.deepEqual(contenders.map(result => result.status).sort(), [201, 410])
+    assert.deepEqual(contenders.map(result => result.status).sort((a, b) => a - b), [201, 410])
     const cancelled = contenders.find(result => result.status === 201)
     assert.equal((await create(base, 'second', 3)).status, 410)
     assert.equal((await fetch(`${base}uploads/${cancelled.data.id}`, {method: 'DELETE'})).status, 204)
